@@ -389,7 +389,7 @@ html[data-theme=light]{
       <div class="stats rv" style="--d:4">
         <div><b data-count="0" id="sPieces">0</b><span>pieces left</span></div>
         <div><b id="sRating">–</b><span>average rating</span></div>
-        <div><b>Pay later</b><span>at pick-up</span></div>
+        <div><b>Token</b><span>confirms your booking</span></div>
       </div>
     </div>
     <div class="wave-divider">
@@ -472,9 +472,9 @@ html[data-theme=light]{
 <main class="page" id="p-book">
   <div class="narrow">
     <div class="head">
-      <p class="eyebrow rv">Pre-book</p>
-      <h2 class="rv" style="--d:1">Hold your <span>piece</span></h2>
-      <p class="mute rv" style="--d:2">Reserve now, pay at pick-up. Your hold is kept for the slot you pick.</p>
+      <p class="eyebrow rv">Book</p>
+      <h2 class="rv" style="--d:1">Book your <span>piece</span></h2>
+      <p class="mute rv" style="--d:2">Fill in your details, pay a small token by UPI and upload the screenshot. Your booking ID is created only after the payment proof is submitted.</p>
     </div>
     <div class="panel rv" style="--d:3" id="book">
       <div class="grid2">
@@ -487,7 +487,15 @@ html[data-theme=light]{
       </div>
       <label for="bSlot">Pick-up time</label><select id="bSlot"></select>
       <label for="bNote">Note (optional)</label><textarea id="bNote" rows="2"></textarea>
-      <p><button id="bGo" class="go">Hold my order</button></p>
+      <p><button id="bGo" class="go">Continue to payment</button></p>
+      <div class="card" id="bPayBox" style="margin-top:4px;display:none">
+        <h2>Pay the token to confirm</h2>
+        <div id="bQrWrap"></div>
+        <p class="mute" id="bPayNote"></p>
+        <label for="bShot">Upload payment screenshot</label><input id="bShot" type="file" accept="image/*">
+        <div id="bShotPrev"></div>
+        <p><button id="bConfirm" class="go">Confirm booking</button></p>
+      </div>
       <div id="passArea"></div>
     </div>
   </div>
@@ -498,7 +506,7 @@ html[data-theme=light]{
     <div class="head">
       <p class="eyebrow rv">Custom order</p>
       <h2 class="rv" style="--d:1">Design your <span>own cake</span></h2>
-      <p class="mute rv" style="--d:2">Tell us what you want, pay a small token to confirm, and get a booking ID instantly. We’ll reach out to finalise design and price.</p>
+      <p class="mute rv" style="--d:2">Tell us what you want, pay a small token to confirm, and get a booking ID once your payment screenshot is submitted. We’ll reach out to finalise design and price.</p>
     </div>
     <div class="panel rv" style="--d:3" id="custom">
       <div class="grid2">
@@ -514,14 +522,15 @@ html[data-theme=light]{
         <div><label for="cDate">Needed by</label><input id="cDate" type="date"></div>
       </div>
       <label for="cNote">Any other details</label><textarea id="cNote" rows="2"></textarea>
-      <div class="card" id="cPayBox" style="margin-top:4px">
+      <p><button id="cGo" class="go">Continue to payment</button></p>
+      <div class="card" id="cPayBox" style="margin-top:4px;display:none">
         <h2>Pay the token to confirm</h2>
         <div id="cQrWrap"></div>
         <p class="mute" id="cPayNote"></p>
         <label for="cShot">Upload payment screenshot</label><input id="cShot" type="file" accept="image/*">
         <div id="cShotPrev"></div>
+        <p><button id="cConfirm" class="go">Confirm booking</button></p>
       </div>
-      <p><button id="cGo" class="go">Submit booking</button></p>
       <div id="passArea2"></div>
     </div>
   </div>
@@ -558,9 +567,9 @@ html[data-theme=light]{
   "timing": "4:30 PM – 7:30 PM",
   "dateNote": "Today",
   "alertText": "Sold out before you got one? Leave your number and we’ll message you when the next batch is ready.",
-  "about": "We are a couple who walk the Maidan every day with a basket of fresh cakes and tiramisu, handmade by us and sold straight to you. When it is gone, it is gone, so pre-book to hold yours.",
-  "highlights": ["Baked fresh every day|Small batches, made the same day we sell them.", "Find us on the Maidan|We walk to you. Today’s spot and timing are always shown at the top.", "Hold it, pay later|Pre-book a piece and pay only when you pick it up."],
-  "faq": ["How do holds work?|Choose your piece and a time slot, get a booking pass, then send it to us on WhatsApp. Show the pass at pick-up and pay then.", "Where will you be today?|Today’s spot and timing are shown at the very top of this page. They can change from day to day.", "What if it is sold out?|Leave your name and number in the next-batch alert and we will message you when the next batch is ready.", "Can I rate what I tried?|Yes. Open any item and tap the stars."],
+  "about": "We are a couple who walk the Maidan every day with a basket of fresh cakes and tiramisu, handmade by us and sold straight to you. When it is gone, it is gone, so book early to reserve yours.",
+  "highlights": ["Baked fresh every day|Small batches, made the same day we sell them.", "Find us on the Maidan|We walk to you. Today’s spot and timing are always shown at the top.", "Book with a small token|Pay a small token by UPI, upload the screenshot and get your booking ID instantly."],
+  "faq": ["How does booking work?|Choose your piece and a time slot, pay the small token by UPI QR and upload the screenshot. Your booking ID is created only after the payment proof is submitted.", "Where will you be today?|Today’s spot and timing are shown at the very top of this page. They can change from day to day.", "What if it is sold out?|Leave your name and number in the next-batch alert and we will message you when the next batch is ready.", "Can I rate what I tried?|Yes. Open any item and tap the stars."],
   "slots": ["4:30 – 5:00 PM", "5:00 – 5:30 PM", "5:30 – 6:00 PM", "6:00 – 6:30 PM", "6:30 – 7:00 PM"],
   "items": [
     {"id": "choc-cake", "name": "Chocolate Cake Slice", "emoji": "🍰", "group": "Cakes", "avail": "auto", "desc": "Moist, rich, fresh today", "price": 80, "stock": 20, "low": 5, "unit": "slices", "max": 10, "img": "https://images.unsplash.com/photo-1578985545062-69928b1d9587?q=80&w=800&auto=format&fit=crop"},
@@ -632,11 +641,19 @@ $('splashGo').onclick = () => {
 const BASE = JSON.parse($('site-config').textContent);
 const CLOUD = String(BASE.cloudUrl || window.__AUTO_CLOUD || '').trim();
 const IN_CLAUDE = !!(window.claude && window.claude.use);
+const LEGACY_FIX = c => {
+  if (!c) return c;
+  if (typeof c.about==='string') c.about = c.about.replace('so pre-book to hold yours.','so book early to reserve yours.');
+  if (Array.isArray(c.highlights)) c.highlights = c.highlights.map(x => /^Hold it, pay later\|/.test(x) ? 'Book with a small token|Pay a small token by UPI, upload the screenshot and get your booking ID instantly.' : x);
+  if (Array.isArray(c.faq)) c.faq = c.faq.map(x => /^How do holds work\?\|/.test(x) ? 'How does booking work?|Choose your piece and a time slot, pay the small token by UPI QR and upload the screenshot. Your booking ID is created only after the payment proof is submitted.' : x);
+  return c;
+};
 let cfg = (() => {
   if (CLOUD) { const c = store.get('mc_cloud_cfg', null); return c || JSON.parse(JSON.stringify(BASE)); }
   const l = store.get('mc_owner_cfg', null); return (l && l.updatedAt > BASE.updatedAt) ? l : JSON.parse(JSON.stringify(BASE));
 })();
 if (!cfg || !Array.isArray(cfg.items)) { cfg = JSON.parse(JSON.stringify(BASE)); }
+LEGACY_FIX(cfg);
 for (const k of ['about','highlights','faq','heroTitle','tokenAmount','upiId','upiQr']) if (cfg[k]===undefined) cfg[k] = BASE[k];
 
 let dirty = false, owner = false, ownerAuth = '', pendingStock = {}, cloudOrders = [], lastV = 0, seeded = false;
@@ -654,7 +671,7 @@ async function cloudCall(action, payload = {}){
 
 function applyCloud(nextCfg){
   if (!nextCfg || !Array.isArray(nextCfg.items)) return;
-  cfg = nextCfg;
+  cfg = LEGACY_FIX(nextCfg);
   for (const k of ['about','highlights','faq','heroTitle','tokenAmount','upiId','upiQr']) if (cfg[k]===undefined) cfg[k] = BASE[k];
   store.set('mc_cloud_cfg', cfg);
   lastV = cfg.updatedAt || 0;
@@ -819,8 +836,7 @@ function render(){
   $('bItem').innerHTML = cfg.items.filter(it => it.avail!=='hidden').map(it => `<option value="${esc(it.id)}" ${remaining(it)<=0?'disabled':''}>${esc(it.name)} – ₹${esc(it.price)}${remaining(it)<=0?' (sold out)':''}</option>`).join('');
   if (cur) $('bItem').value = cur;
   $('bSlot').innerHTML = cfg.slots.map(s => `<option>${esc(s)}</option>`).join('');
-  setHTML($('cQrWrap'), cfg.upiQr ? `<img src="${esc(cfg.upiQr)}" alt="UPI QR code" style="width:180px;height:180px;object-fit:contain;border-radius:var(--r);border:1px solid var(--line-2);background:#fff;padding:8px;display:block;margin:4px 0">` : '<p class="mute">The shop hasn’t added a payment QR yet — you can still submit and pay when we confirm.</p>');
-  $('cPayNote').innerHTML = `Scan &amp; pay a token of <b>₹${esc(cfg.tokenAmount||0)}</b>${cfg.upiId ? ' to <b>'+esc(cfg.upiId)+'</b>' : ''} to confirm your booking, then upload the screenshot below.`;
+  fillPay('b'); fillPay('c');
   hydrate(); $('pubbar').classList.toggle('show', owner && dirty && !CLOUD);
   if (!IN_CLAUDE){ $('pubbar').querySelector('span').textContent = 'Saved on this device only'; $('pubGo').textContent = 'Download updated file'; }
   if (openId) renderDetail();
@@ -867,28 +883,56 @@ document.addEventListener('keydown', e => { if (e.key==='Escape' && openId) clos
 
 /* ===== Booking ===== */
 function waLink(text){ const num = String(cfg.whatsapp || '').replace(/\D/g, ''); return `https://wa.me/${num}?text=${encodeURIComponent(text)}`; }
-$('bGo').onclick = async () => {
+/* ---- Payment step: QR shows only after the customer taps "Continue to payment".
+   The booking ID is created by the SERVER only after a payment screenshot is submitted. ---- */
+const payReady = () => !!(cfg.upiQr || cfg.upiId);
+function fillPay(p){
+  if (!$(p+'QrWrap')) return;
+  setHTML($(p+'QrWrap'), cfg.upiQr ? `<img src="${esc(cfg.upiQr)}" alt="UPI QR code" style="width:180px;height:180px;object-fit:contain;border-radius:var(--r);border:1px solid var(--line-2);background:#fff;padding:8px;display:block;margin:4px 0">` : '<p class="mute">Payment is not set up yet. Please contact us on WhatsApp to book.</p>');
+  $(p+'PayNote').innerHTML = `Scan &amp; pay a token of <b>₹${esc(cfg.tokenAmount||0)}</b>${cfg.upiId ? ' to <b>'+esc(cfg.upiId)+'</b>' : ''} to confirm your booking, then upload the screenshot below. Your booking ID appears only after this.`;
+}
+function openPay(p){
+  if (!payReady()) return toast('Payment is not set up yet. Please contact us on WhatsApp.');
+  fillPay(p); $(p+'PayBox').style.display = ''; $(p+'PayBox').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+let bShotData = '';
+$('bShot').onchange = () => {
+  const f = $('bShot').files[0]; if (!f) return;
+  shrink(f, d => { bShotData = d; $('bShotPrev').innerHTML = `<img src="${esc(d)}" alt="Payment screenshot" style="max-width:180px;border-radius:var(--r);border:1px solid var(--line-2);display:block;margin-top:8px">`; });
+};
+function readBooking(){
   const it = cfg.items.find(i => i.id===$('bItem').value);
   const name = $('bName').value.trim(), phone = $('bPhone').value.trim(), qty = parseInt($('bQty').value,10);
-  if (!name || phone.replace(/\D/g,'').length < 10) return bad(['bName','bPhone'],'Please enter your name and a valid phone number.');
-  if (!it || !(qty>0)) return bad(['bItem','bQty'],'Choose an item and quantity.');
-  if (qty > remaining(it)) return bad(['bQty'],`Only ${remaining(it)} left.`);
-  if (it.max && qty > it.max) return toast(`Maximum ${it.max} per order.`);
-  const h = { code: 'MC-' + Math.random().toString(36).slice(2,6).toUpperCase(), name, phone, itemId: it.id, itemName: it.name,
-    qty, total: qty*it.price, slot: $('bSlot').value, note: $('bNote').value.trim(), at: new Date().toLocaleString('en-IN'),
-    stamp: cfg.updatedAt, spot: cfg.spot };
+  if (!name || phone.replace(/\D/g,'').length < 10) return bad(['bName','bPhone'],'Please enter your name and a valid phone number.'), null;
+  if (!it || !(qty>0)) return bad(['bItem','bQty'],'Choose an item and quantity.'), null;
+  if (qty > remaining(it)) return bad(['bQty'],`Only ${remaining(it)} left.`), null;
+  if (it.max && qty > it.max) return toast(`Maximum ${it.max} per order.`), null;
+  return { name, phone, itemId: it.id, itemName: it.name, qty, total: qty*it.price, slot: $('bSlot').value, note: $('bNote').value.trim(),
+    amount: cfg.tokenAmount||0, at: new Date().toLocaleString('en-IN'), stamp: cfg.updatedAt, spot: cfg.spot };
+}
+$('bGo').onclick = () => { if (readBooking()) openPay('b'); };
+$('bConfirm').onclick = async () => {
+  const h = readBooking(); if (!h) return;
+  if (!bShotData) return bad(['bShot'],'Please upload your payment screenshot. Your booking ID is created only after payment.');
+  h.shot = bShotData; let code;
+  $('bConfirm').disabled = true;
   if (CLOUD){
-    $('bGo').disabled = true; const r = await cloudCall('order', {order: h}); $('bGo').disabled = false;
+    const r = await cloudCall('order', {order: h}); $('bConfirm').disabled = false;
     if (r && r.cfg) applyCloud(r.cfg);
-    if (!r || !r.ok) return toast(r && r.error ? r.error : 'Could not reach the shop. Please check internet and try again.');
-  } else { store.set('mc_holds', [...holds(), h]); render(); }
-  const msg = `Hold request ${h.code}\n${h.qty} x ${h.itemName} (₹${h.total})\nName: ${h.name}\nPhone: ${h.phone}\nSlot: ${h.slot}\nSpot: ${h.spot}${h.note?'\nNote: '+h.note:''}`;
-  $('passArea').innerHTML = `<div class="pass"><div class="mute">Booking pass</div><b class="code">${esc(h.code)}</b>
-    <p>${h.qty} × ${esc(h.itemName)} · <b>₹${h.total}</b><br>${esc(h.name)} · ${esc(h.phone)}<br>🕓 ${esc(h.slot)}<br>📍 ${esc(h.spot)}</p>
-    <p class="mute">Pay at pick-up. Show this pass. <b>Tap below so we receive your request:</b></p>
+    if (!r || !r.ok || !r.code) return toast(r && r.error ? r.error : 'Could not reach the shop. Please check internet and try again.');
+    code = r.code;
+  } else {
+    $('bConfirm').disabled = false; code = 'MC-' + Math.random().toString(36).slice(2,8).toUpperCase();
+    store.set('mc_holds', [...holds(), Object.assign({}, h, {code, shot:''})]); render();
+  }
+  const msg = `Booking ${code}\n${h.qty} x ${h.itemName} (₹${h.total})\nName: ${h.name}\nPhone: ${h.phone}\nSlot: ${h.slot}\nSpot: ${h.spot}\nToken paid: ₹${h.amount}${h.note?'\nNote: '+h.note:''}\n(Payment screenshot submitted on site — owner can view it in the orders list.)`;
+  $('passArea').innerHTML = `<div class="pass"><div class="mute">Booking ID</div><b class="code">${esc(code)}</b>
+    <p>${h.qty} × ${esc(h.itemName)} · <b>₹${h.total}</b><br>${esc(h.name)} · ${esc(h.phone)}<br>🕓 ${esc(h.slot)}<br>📍 ${esc(h.spot)}<br>Token paid: <b>₹${esc(h.amount)}</b></p>
+    <p class="mute">Keep this ID safe and show it at pick-up. <b>Tap below so we receive your booking:</b></p>
     <a href="${waLink(msg)}" target="_blank" rel="noopener"><button>Send to us on WhatsApp</button></a></div>`;
-  burst($('bGo')); $('passArea').scrollIntoView({behavior:'smooth',block:'nearest'});
+  burst($('bConfirm')); $('passArea').scrollIntoView({behavior:'smooth',block:'nearest'});
   ['bName','bPhone','bNote'].forEach(i => $(i).value=''); $('bQty').value=1;
+  bShotData = ''; $('bShot').value = ''; $('bShotPrev').innerHTML = ''; $('bPayBox').style.display = 'none';
 };
 
 /* ===== Custom cake booking (token via UPI) ===== */
@@ -897,28 +941,37 @@ $('cShot').onchange = () => {
   const f = $('cShot').files[0]; if (!f) return;
   shrink(f, d => { cShotData = d; $('cShotPrev').innerHTML = `<img src="${esc(d)}" alt="Payment screenshot" style="max-width:180px;border-radius:var(--r);border:1px solid var(--line-2);display:block;margin-top:8px">`; });
 };
-$('cGo').onclick = async () => {
+function readCustom(){
   const name = $('cName').value.trim(), phone = $('cPhone').value.trim(), cake = $('cCake').value.trim();
-  if (!name || phone.replace(/\D/g,'').length < 10) return bad(['cName','cPhone'],'Please enter your name and a valid phone number.');
-  if (!cake) return bad(['cCake'],'Tell us what cake you’d like.');
-  if (!cShotData) return bad(['cShot'],'Please upload your payment screenshot.');
-  const p = { code: 'CB-' + Math.random().toString(36).slice(2,6).toUpperCase(), name, phone,
-    cake, size: $('cSize').value.trim(), message: $('cMsg').value.trim(), needBy: $('cDate').value,
-    note: $('cNote').value.trim(), amount: cfg.tokenAmount||0, shot: cShotData };
-  $('cGo').disabled = true;
+  if (!name || phone.replace(/\D/g,'').length < 10) return bad(['cName','cPhone'],'Please enter your name and a valid phone number.'), null;
+  if (!cake) return bad(['cCake'],'Tell us what cake you’d like.'), null;
+  return { name, phone, cake, size: $('cSize').value.trim(), message: $('cMsg').value.trim(), needBy: $('cDate').value,
+    note: $('cNote').value.trim(), amount: cfg.tokenAmount||0 };
+}
+$('cGo').onclick = () => { if (readCustom()) openPay('c'); };
+$('cConfirm').onclick = async () => {
+  const p = readCustom(); if (!p) return;
+  if (!cShotData) return bad(['cShot'],'Please upload your payment screenshot. Your booking ID is created only after payment.');
+  p.shot = cShotData; let code;
+  $('cConfirm').disabled = true;
   if (CLOUD) {
     const r = await cloudCall('preorder', { preorder: p });
-    $('cGo').disabled = false;
-    if (!r || !r.ok) return toast(r && r.error ? r.error : 'Could not reach the shop. Please check internet and try again.');
-  } else { store.set('mc_preorders', [...preorders(), Object.assign({}, p, { t: Date.now(), status:'pending' })]); $('cGo').disabled = false; }
+    $('cConfirm').disabled = false;
+    if (!r || !r.ok || !r.code) return toast(r && r.error ? r.error : 'Could not reach the shop. Please check internet and try again.');
+    code = r.code;
+  } else {
+    $('cConfirm').disabled = false; code = 'CB-' + Math.random().toString(36).slice(2,8).toUpperCase();
+    store.set('mc_preorders', [...preorders(), Object.assign({}, p, { code, shot:'', t: Date.now(), status:'pending' })]);
+  }
+  p.code = code;
   const msg = `Custom cake booking ${p.code}\nCake: ${p.cake}${p.size?' ('+p.size+')':''}\n${p.message?'Message: '+p.message+'\n':''}Needed by: ${p.needBy||'—'}\nName: ${p.name}\nPhone: ${p.phone}\nToken paid: ₹${p.amount}${p.note?'\nNote: '+p.note:''}\n(Payment screenshot attached on site — owner can view it in the booking list.)`;
   $('passArea2').innerHTML = `<div class="pass"><div class="mute">Booking ID</div><b class="code">${esc(p.code)}</b>
     <p>${esc(p.cake)}${p.size?' · '+esc(p.size):''}<br>${esc(p.name)} · ${esc(p.phone)}<br>🗓 Needed by ${esc(p.needBy||'—')}<br>Token paid: <b>₹${esc(p.amount)}</b></p>
     <p class="mute">Keep this ID safe — we’ll use it to confirm your order. <b>Tap below so we receive your request:</b></p>
     <a href="${waLink(msg)}" target="_blank" rel="noopener"><button>Send to us on WhatsApp</button></a></div>`;
-  burst($('cGo')); $('passArea2').scrollIntoView({behavior:'smooth',block:'nearest'});
+  burst($('cConfirm')); $('passArea2').scrollIntoView({behavior:'smooth',block:'nearest'});
   ['cName','cPhone','cCake','cSize','cMsg','cDate','cNote'].forEach(i => $(i).value='');
-  cShotData = ''; $('cShot').value = ''; $('cShotPrev').innerHTML = '';
+  cShotData = ''; $('cShot').value = ''; $('cShotPrev').innerHTML = ''; $('cPayBox').style.display = 'none';
 };
 
 $('aGo').onclick = () => {
@@ -1091,7 +1144,7 @@ function renderOwner(){
     cloudCall('orders', {}).then(r => { if (!$('oRes')) return;
       if (!r || !r.ok){ $('oRes').innerHTML = '<p class="mute">Could not load orders.</p>'; return; }
       cloudOrders = r.orders;
-      $('oRes').innerHTML = r.orders.length ? r.orders.map(h=>`<p class="mute"><b>${esc(h.code)}</b> ${esc(h.name)} · ${esc(h.phone)}<br>${esc(h.qty)}× ${esc(h.itemName)} · ${esc(h.slot)} · ${esc(h.at)}</p>`).join('') : '<p class="mute">No orders yet.</p>';
+      $('oRes').innerHTML = r.orders.length ? r.orders.map(h=>`<p class="mute"><b>${esc(h.code)}</b> ${esc(h.name)} · ${esc(h.phone)}<br>${esc(h.qty)}× ${esc(h.itemName)} · ${esc(h.slot)} · ${esc(h.at)}${h.amount?'<br>Token paid: ₹'+esc(h.amount):''}${h.shot?`<br><a href="${esc(h.shot)}" target="_blank" rel="noopener"><img src="${esc(h.shot)}" alt="Payment screenshot" style="max-width:100px;border-radius:var(--r);border:1px solid var(--line-2);margin-top:4px"></a>`:''}</p>`).join('') : '<p class="mute">No orders yet.</p>';
       $('oAl').innerHTML = r.alerts.length ? r.alerts.map(a=>`<p class="mute">${esc(a.name)} · ${esc(a.phone)}</p>`).join('') : '<p class="mute">None yet.</p>';
       cloudPreorders = r.preorders || []; renderPreorderList(cloudPreorders); });
   }

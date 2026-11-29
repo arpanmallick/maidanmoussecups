@@ -624,7 +624,6 @@ addEventListener('hashchange', routeFromHash);
 
 $('splashGo').onclick = () => {
   $('splash').classList.add('hide');
-  store.set('mc_seen_splash', 1);
   if (!location.hash) location.hash = '#/home';
   routeFromHash();
 };
@@ -1202,7 +1201,6 @@ function exportDocx(){
 /* ===== Boot ===== */
 render();
 routeFromHash();
-if (store.get('mc_seen_splash', 0)) $('splash').classList.add('hide');
 if (CLOUD) {
   syncCloud();
   setInterval(syncCloud, 15000);

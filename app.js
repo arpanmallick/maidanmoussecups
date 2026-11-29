@@ -213,12 +213,19 @@ const server = http.createServer((req, res) => {
   if (u.pathname === '/healthz')    return send(res, 200, 'ok', 'text/plain');
   if (u.pathname === '/favicon.ico'){ res.writeHead(204); return res.end(); }
 
-  // Serve the welcome video for the splash screen
-  if (u.pathname === '/welcome.mp4') {
+  // Serve the welcome video for the splash screen (with Range support so iPhones/Safari can play it)
+  if (u.pathname === '/welcome-new.mp4') {
     try {
-      const vid = fs.readFileSync(path.join(__dirname, 'welcome.mp4'));
-      res.writeHead(200, { 'Content-Type': 'video/mp4', 'Cache-Control': 'public, max-age=604800' });
-      return res.end(vid);
+      const f = path.join(__dirname, 'welcome-new.mp4'), size = fs.statSync(f).size, m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+      const base = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=604800' };
+      if (m && (m[1] || m[2])) {
+        let s = m[1] ? parseInt(m[1], 10) : size - parseInt(m[2], 10), e = m[1] && m[2] ? parseInt(m[2], 10) : size - 1;
+        e = Math.min(e, size - 1); if (!(s >= 0 && s <= e)) { res.writeHead(416, { 'Content-Range': 'bytes */' + size }); return res.end(); }
+        res.writeHead(206, Object.assign({ 'Content-Range': `bytes ${s}-${e}/${size}`, 'Content-Length': e - s + 1 }, base));
+        return fs.createReadStream(f, { start: s, end: e }).pipe(res);
+      }
+      res.writeHead(200, Object.assign({ 'Content-Length': size }, base));
+      return fs.createReadStream(f).pipe(res);
     } catch (e) {
       return send(res, 404, 'Video not found', 'text/plain');
     }

@@ -573,6 +573,8 @@ html[data-theme=light]{
 (function(){
   var u = '';
   try {
+    var pre = JSON.parse(document.getElementById('site-config').textContent);
+    if (pre && pre.cloudUrl) { window.__AUTO_CLOUD = ''; return; }   // already injected server-side (live deploy) — skip the network check entirely so the splash never waits on it
     if (/^https?:$/.test(location.protocol)) {
       var x = new XMLHttpRequest();
       x.open('GET', location.origin + '/api?action=ver&t=' + Date.now(), false);

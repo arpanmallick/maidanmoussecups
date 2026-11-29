@@ -95,6 +95,14 @@ button.ghost:hover,.btn.ghost:hover{background:var(--accent);color:#2B2420;borde
   .topnav .links{gap:13px;margin-right:0}.topnav .links a{font-size:.74rem;padding:6px 0}
 }
 @media(max-width:480px){#theme{display:none}}
+/* Small phones: brand on the first row, menu on its own row so nothing is cut off */
+@media(max-width:520px){
+  :root{--nav-h:84px}
+  .topnav .in{flex-wrap:wrap;align-content:center;justify-content:center;gap:6px 0;padding:6px 14px}
+  .topnav .brand{width:100%;justify-content:center;font-size:1.2rem}
+  .topnav .links{width:100%;justify-content:space-between;gap:0;margin:0}
+  .topnav .links a{font-size:.78rem;padding:4px 0;white-space:nowrap}
+}
 
 .page{display:none;min-height:100vh;padding:calc(var(--nav-h) + 40px) 24px 64px;position:relative;overflow-x:clip}
 #p-home{padding:var(--nav-h) 0 0}
@@ -136,7 +144,7 @@ button.ghost:hover,.btn.ghost:hover{background:var(--accent);color:#2B2420;borde
 @media(max-width:700px){
   .hero{min-height:580px;align-items:flex-end}
   .hero-bg::after{background:linear-gradient(0deg,#2B2420 4%,rgba(43,36,32,.78) 46%,rgba(43,36,32,.15) 100%)}
-  .hero-in{padding:48px 20px 40px}.stats{gap:22px}
+  .hero-in{padding:48px 20px 40px}.stats{gap:16px 22px;flex-wrap:wrap}.stats>div{min-width:0}
 }
 
 .wave-divider{position:absolute;left:0;right:0;bottom:-1px;height:60px;width:100%;pointer-events:none;z-index:10}
@@ -387,7 +395,7 @@ html[data-theme=light]{
       <div class="stats rv" style="--d:4">
         <div><b data-count="0" id="sPieces">0</b><span>pieces left</span></div>
         <div><b id="sRating">–</b><span>average rating</span></div>
-        <div><b>Token</b><span>confirms your booking</span></div>
+        <div><b>Token</b><span>to confirm</span></div>
       </div>
     </div>
     <div class="wave-divider">

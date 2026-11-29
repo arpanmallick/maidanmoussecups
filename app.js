@@ -17,7 +17,7 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const OWNER_HASH = sha(OWNER_PIN);
 fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
 
-let db = { cfg: null, orders: [], alerts: [], ownerHash: null };
+let db = { cfg: null, orders: [], alerts: [], preorders: [], ownerHash: null };
 
 /* ---- STORAGE ----
    Free hosts (Render free plan) ERASE local files whenever the server sleeps/restarts, which wipes photos and orders.
@@ -41,11 +41,13 @@ async function flush() {
       if (db.cfg) {
         const c = JSON.parse(JSON.stringify(db.cfg));
         c.items.forEach(i => { if (i.img) kv['mc:img:' + i.id] = i.img; delete i.img; });   // photos get their own keys (keeps each request small)
+        if (c.upiQr) { kv['mc:qr'] = c.upiQr; delete c.upiQr; }                              // owner's UPI QR code, same trick
         kv['mc:cfg'] = JSON.stringify(c);
       }
-      kv['mc:orders'] = JSON.stringify(db.orders); kv['mc:alerts'] = JSON.stringify(db.alerts); kv['mc:owner'] = db.ownerHash || '';
+      kv['mc:orders'] = JSON.stringify(db.orders); kv['mc:alerts'] = JSON.stringify(db.alerts); kv['mc:preorders'] = JSON.stringify(db.preorders); kv['mc:owner'] = db.ownerHash || '';
       for (const k of Object.keys(kv)) if (written.get(k) !== kv[k]) { await redis(['SET', k, kv[k]]); written.set(k, kv[k]); }
       if (db.cfg) for (const i of db.cfg.items) if (!i.img && written.get('mc:img:' + i.id)) { await redis(['DEL', 'mc:img:' + i.id]); written.delete('mc:img:' + i.id); }   // photo removed
+      if (db.cfg && !db.cfg.upiQr && written.get('mc:qr')) { await redis(['DEL', 'mc:qr']); written.delete('mc:qr'); }   // QR removed
     } while (again);
   } catch (e) { console.error('Storage error:', e.message); setTimeout(() => save(), 5000); }
   flushing = false;
@@ -59,9 +61,9 @@ async function boot() {
   if (!REMOTE) { try { db = Object.assign(db, JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))); } catch (e) { /* first run */ } return; }
   const get = async k => { const v = await redis(['GET', k]); if (v != null) written.set(k, v); return v; };
   const c = await get('mc:cfg');
-  if (c) { db.cfg = JSON.parse(c); for (const i of db.cfg.items) { const im = await get('mc:img:' + i.id); if (im) i.img = im; } }
-  const o = await get('mc:orders'), a = await get('mc:alerts'), h = await get('mc:owner');
-  if (o) db.orders = JSON.parse(o); if (a) db.alerts = JSON.parse(a); if (h) db.ownerHash = h;
+  if (c) { db.cfg = JSON.parse(c); for (const i of db.cfg.items) { const im = await get('mc:img:' + i.id); if (im) i.img = im; } const qr = await get('mc:qr'); if (qr) db.cfg.upiQr = qr; }
+  const o = await get('mc:orders'), a = await get('mc:alerts'), pr = await get('mc:preorders'), h = await get('mc:owner');
+  if (o) db.orders = JSON.parse(o); if (a) db.alerts = JSON.parse(a); if (pr) db.preorders = JSON.parse(pr); if (h) db.ownerHash = h;
   console.log('Loaded from Upstash:', db.cfg ? db.cfg.items.length + ' items' : 'empty');
 }
 process.on('SIGTERM', async () => { if (REMOTE) { clearTimeout(flushT); await flush(); } process.exit(0); });
@@ -105,6 +107,22 @@ function act(name, b, ip) {
     if (db.alerts.length > 1000) db.alerts.shift();
     save(); return { ok: true };
   }
+  if (name === 'preorder') {                                          // custom cake booking + token-payment screenshot
+    const p = b.preorder || {}, code = str(p.code, 20).trim();
+    if (!code) return { ok: false, error: 'Missing booking code.' };
+    const name2 = str(p.name, 80).trim(), phone = str(p.phone, 20).trim();
+    if (!name2 || phone.length < 8) return { ok: false, error: 'Please enter your name and phone number.' };
+    db.preorders.push({
+      t: Date.now(), code, name: name2, phone,
+      cake: str(p.cake, 200), size: str(p.size, 60), message: str(p.message, 120),
+      needBy: str(p.needBy, 40), note: str(p.note, 300),
+      amount: Math.max(0, +p.amount || 0),
+      shot: typeof p.shot === 'string' ? p.shot.slice(0, 400000) : '',   // payment screenshot, already resized client-side
+      status: 'pending'
+    });
+    if (db.preorders.length > 300) db.preorders.shift();                // keep storage bounded; owner can delete older ones
+    save(); return { ok: true, code };
+  }
 
   /* ---- owner only ---- */
   const a = authOk(b.auth, ip);
@@ -136,7 +154,20 @@ function act(name, b, ip) {
   }
   if (name === 'orders') {
     const fmt = t => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-    return { ok: true, orders: db.orders.slice(-500).reverse().map(o => Object.assign({}, o, { at: fmt(o.t) })), alerts: db.alerts.slice(-200).reverse() };
+    return {
+      ok: true,
+      orders: db.orders.slice(-500).reverse().map(o => Object.assign({}, o, { at: fmt(o.t) })),
+      alerts: db.alerts.slice(-200).reverse(),
+      preorders: db.preorders.slice().reverse().map(p => Object.assign({}, p, { at: fmt(p.t) }))
+    };
+  }
+  if (name === 'confirmPreorder') {
+    const r = db.preorders.find(p => p.code === str(b.code, 20)); if (!r) return { ok: false, error: 'Not found' };
+    r.status = 'confirmed'; save(); return { ok: true };
+  }
+  if (name === 'delPreorder') {
+    db.preorders = db.preorders.filter(p => p.code !== str(b.code, 20));
+    save(); return { ok: true };
   }
   return { ok: false, error: 'Unknown action' };
 }
@@ -165,6 +196,17 @@ const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, '', 'text/plain');
   if (u.pathname === '/healthz')    return send(res, 200, 'ok', 'text/plain');
   if (u.pathname === '/favicon.ico'){ res.writeHead(204); return res.end(); }
+
+  // Serve the welcome video for the splash screen
+  if (u.pathname === '/welcome.mp4') {
+    try {
+      const vid = fs.readFileSync(path.join(__dirname, 'welcome.mp4'));
+      res.writeHead(200, { 'Content-Type': 'video/mp4', 'Cache-Control': 'public, max-age=604800' });
+      return res.end(vid);
+    } catch (e) {
+      return send(res, 404, 'Video not found', 'text/plain');
+    }
+  }
 
   const isApi  = u.pathname === '/api';
   const isRoot = u.pathname === '/' || u.pathname === '/index.html';

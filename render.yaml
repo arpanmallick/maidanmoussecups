@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: maidan-cakes
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm install
+    startCommand: node app.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: OWNER_PIN
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

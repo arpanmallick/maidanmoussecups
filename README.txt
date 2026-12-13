@@ -14,8 +14,7 @@ STEP 2 - GITHUB (files rakhne ke liye)
  1. github.com par sign up karo.
  2. Upar "+" > "New repository". Name: maidan-cakes. "Public" chuno. Create.
  3. "uploading an existing file" link dabao.
- 4. Is folder ki saari files (app.js, index.html, welcome-new.mp4, package.json, render.yaml, .gitignore) drag karke daalo.
-    (Update karna ho to GitHub mein wahi file replace karo - Render apne aap naya deploy kar dega.)
+ 4. Is folder ki saari files (app.js, index.html, package.json, render.yaml, .gitignore) drag karke daalo.
  5. Neeche "Commit changes" dabao.
 
 STEP 3 - RENDER (website chalane ke liye)
@@ -36,6 +35,5 @@ OWNER KAISE USE KARE
  - IMPORTANT: hamesha Render wale link se hi Owner mein jao, kisi purani file se nahi.
 
 YAAD RAKHO
- - BOOKING: customer pehle token pay karta hai (aapka QR dikhta hai), screenshot upload karta hai, tabhi booking ID banti hai. Owner panel mein QR aur token amount daalna zaroori hai.
  - Free plan par site kuch der use na ho to so jati hai. Pehla load 30-50 second le sakta hai. Phir normal.
  - Photo/orders Upstash mein safe rehte hain, restart par nahi udte.

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Maidanmoussecups — BACKEND + SITE (single deploy).
+ * Cocomococart — BACKEND + SITE (single deploy).
  * - Serves index.html at "/" (the page finds this server's /api by itself — owner pastes nothing)
  * - Serves the JSON API at "/api"
  * Run:   node app.js          (Node 18+)
@@ -44,11 +44,9 @@ async function flush() {
         if (c.upiQr) { kv['mc:qr'] = c.upiQr; delete c.upiQr; }                              // owner's UPI QR code, same trick
         kv['mc:cfg'] = JSON.stringify(c);
       }
-      const strip = list => list.map(x => { if (x.shot) { kv['mc:shot:' + x.code] = x.shot; return Object.assign({}, x, { shot: '', hasShot: true }); } return x; });   // payment screenshots get their own keys
-      kv['mc:orders'] = JSON.stringify(strip(db.orders)); kv['mc:alerts'] = JSON.stringify(db.alerts); kv['mc:preorders'] = JSON.stringify(strip(db.preorders)); kv['mc:owner'] = db.ownerHash || '';
+      kv['mc:orders'] = JSON.stringify(db.orders); kv['mc:alerts'] = JSON.stringify(db.alerts); kv['mc:preorders'] = JSON.stringify(db.preorders); kv['mc:owner'] = db.ownerHash || '';
       for (const k of Object.keys(kv)) if (written.get(k) !== kv[k]) { await redis(['SET', k, kv[k]]); written.set(k, kv[k]); }
       if (db.cfg) for (const i of db.cfg.items) if (!i.img && written.get('mc:img:' + i.id)) { await redis(['DEL', 'mc:img:' + i.id]); written.delete('mc:img:' + i.id); }   // photo removed
-      for (const k of [...written.keys()]) if (k.startsWith('mc:shot:') && !(k in kv)) { await redis(['DEL', k]); written.delete(k); }   // booking deleted
       if (db.cfg && !db.cfg.upiQr && written.get('mc:qr')) { await redis(['DEL', 'mc:qr']); written.delete('mc:qr'); }   // QR removed
     } while (again);
   } catch (e) { console.error('Storage error:', e.message); setTimeout(() => save(), 5000); }
@@ -65,24 +63,13 @@ async function boot() {
   const c = await get('mc:cfg');
   if (c) { db.cfg = JSON.parse(c); for (const i of db.cfg.items) { const im = await get('mc:img:' + i.id); if (im) i.img = im; } const qr = await get('mc:qr'); if (qr) db.cfg.upiQr = qr; }
   const o = await get('mc:orders'), a = await get('mc:alerts'), pr = await get('mc:preorders'), h = await get('mc:owner');
-  const attachShots = async list => { const need = list.filter(x => x.hasShot); for (let i = 0; i < need.length; i += 40) { const ch = need.slice(i, i + 40), vals = await redis(['MGET', ...ch.map(x => 'mc:shot:' + x.code)]); ch.forEach((x, j) => { if (vals[j]) { x.shot = vals[j]; written.set('mc:shot:' + x.code, vals[j]); } }); } };
   if (o) db.orders = JSON.parse(o); if (a) db.alerts = JSON.parse(a); if (pr) db.preorders = JSON.parse(pr); if (h) db.ownerHash = h;
-  await attachShots(db.orders); await attachShots(db.preorders);
   console.log('Loaded from Upstash:', db.cfg ? db.cfg.items.length + ' items' : 'empty');
 }
 process.on('SIGTERM', async () => { if (REMOTE) { clearTimeout(flushT); await flush(); } process.exit(0); });
 
 const pub = c => { const o = JSON.parse(JSON.stringify(c)); delete o.pinHash; return o; };
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);
-/* Booking IDs are created HERE on the server, only after a payment screenshot has been submitted. */
-function genCode(prefix) {
-  for (let i = 0; i < 20; i++) {
-    const c = prefix + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-    if (!db.orders.some(o => o.code === c) && !db.preorders.some(p => p.code === c)) return c;
-  }
-  return prefix + '-' + Date.now().toString(36).toUpperCase();
-}
-const okShot = s => typeof s === 'string' && s.startsWith('data:image/') && s.length > 500 && s.length <= 400000;
 
 /* ---- owner PIN check ---- */
 const fails = new Map();
@@ -107,15 +94,13 @@ function act(name, b, ip) {
   if (name === 'order') {
     const o = b.order || {}, it = cfg.items.find(i => i.id === o.itemId), qty = parseInt(o.qty, 10);
     if (!it || !(qty > 0)) return { ok: false, error: 'Invalid order.', cfg: pub(cfg) };
-    if (!okShot(o.shot)) return { ok: false, error: 'Please upload your payment screenshot. Your booking ID is created only after payment.', cfg: pub(cfg) };
     if (it.avail === 'out' || it.avail === 'hidden' || it.stock <= 0) return { ok: false, error: 'Sorry, sold out.', cfg: pub(cfg) };
     if (qty > it.stock) return { ok: false, error: 'Only ' + it.stock + ' left.', cfg: pub(cfg) };
     if (it.max && qty > it.max) return { ok: false, error: 'Maximum ' + it.max + ' per order.', cfg: pub(cfg) };
     it.stock -= qty; cfg.updatedAt = Date.now();
-    const code = genCode('MC');
-    db.orders.push({ t: Date.now(), code, name: str(o.name, 80), phone: str(o.phone, 20), itemName: it.name, qty, total: qty * it.price, slot: str(o.slot, 40), note: str(o.note, 300), amount: Math.max(0, +o.amount || 0), shot: o.shot });
-    if (db.orders.length > 300) db.orders.shift();                      // orders now carry a payment screenshot, so keep fewer
-    save(); return { ok: true, code, cfg: pub(cfg) };
+    db.orders.push({ t: Date.now(), code: str(o.code, 12), name: str(o.name, 80), phone: str(o.phone, 20), itemName: it.name, qty, total: qty * it.price, slot: str(o.slot, 40), note: str(o.note, 300) });
+    if (db.orders.length > 2000) db.orders.shift();
+    save(); return { ok: true, cfg: pub(cfg) };
   }
   if (name === 'alert') {
     db.alerts.push({ t: Date.now(), name: str(b.name, 80), phone: str(b.phone, 20) });
@@ -123,17 +108,16 @@ function act(name, b, ip) {
     save(); return { ok: true };
   }
   if (name === 'preorder') {                                          // custom cake booking + token-payment screenshot
-    const p = b.preorder || {};
+    const p = b.preorder || {}, code = str(p.code, 20).trim();
+    if (!code) return { ok: false, error: 'Missing booking code.' };
     const name2 = str(p.name, 80).trim(), phone = str(p.phone, 20).trim();
     if (!name2 || phone.length < 8) return { ok: false, error: 'Please enter your name and phone number.' };
-    if (!okShot(p.shot)) return { ok: false, error: 'Please upload your payment screenshot. Your booking ID is created only after payment.' };
-    const code = genCode('CB');
     db.preorders.push({
       t: Date.now(), code, name: name2, phone,
       cake: str(p.cake, 200), size: str(p.size, 60), message: str(p.message, 120),
       needBy: str(p.needBy, 40), note: str(p.note, 300),
       amount: Math.max(0, +p.amount || 0),
-      shot: p.shot,                                                       // payment screenshot (required), already resized client-side
+      shot: typeof p.shot === 'string' ? p.shot.slice(0, 400000) : '',   // payment screenshot, already resized client-side
       status: 'pending'
     });
     if (db.preorders.length > 300) db.preorders.shift();                // keep storage bounded; owner can delete older ones
@@ -172,7 +156,7 @@ function act(name, b, ip) {
     const fmt = t => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
     return {
       ok: true,
-      orders: db.orders.slice(-200).reverse().map(o => Object.assign({}, o, { at: fmt(o.t) })),
+      orders: db.orders.slice(-500).reverse().map(o => Object.assign({}, o, { at: fmt(o.t) })),
       alerts: db.alerts.slice(-200).reverse(),
       preorders: db.preorders.slice().reverse().map(p => Object.assign({}, p, { at: fmt(p.t) }))
     };
@@ -203,7 +187,7 @@ function serveIndex(req, res) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     res.end(html);
   } catch (e) {
-    send(res, 200, 'Maidanmoussecups backend is running ✅ (put index.html next to app.js)', 'text/plain; charset=utf-8');
+    send(res, 200, 'Cocomococart backend is running ✅ (put index.html next to app.js)', 'text/plain; charset=utf-8');
   }
 }
 
@@ -213,21 +197,14 @@ const server = http.createServer((req, res) => {
   if (u.pathname === '/healthz')    return send(res, 200, 'ok', 'text/plain');
   if (u.pathname === '/favicon.ico'){ res.writeHead(204); return res.end(); }
 
-  // Serve the welcome video for the splash screen (with Range support so iPhones/Safari can play it)
-  if (u.pathname === '/welcome-new.mp4') {
+  // 👇 NEW: Serve the bears.png file for the welcome animation
+  if (u.pathname === '/bears.png') {
     try {
-      const f = path.join(__dirname, 'welcome-new.mp4'), size = fs.statSync(f).size, m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
-      const base = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=604800' };
-      if (m && (m[1] || m[2])) {
-        let s = m[1] ? parseInt(m[1], 10) : size - parseInt(m[2], 10), e = m[1] && m[2] ? parseInt(m[2], 10) : size - 1;
-        e = Math.min(e, size - 1); if (!(s >= 0 && s <= e)) { res.writeHead(416, { 'Content-Range': 'bytes */' + size }); return res.end(); }
-        res.writeHead(206, Object.assign({ 'Content-Range': `bytes ${s}-${e}/${size}`, 'Content-Length': e - s + 1 }, base));
-        return fs.createReadStream(f, { start: s, end: e }).pipe(res);
-      }
-      res.writeHead(200, Object.assign({ 'Content-Length': size }, base));
-      return fs.createReadStream(f).pipe(res);
+      const img = fs.readFileSync(path.join(__dirname, 'bears.png'));
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+      return res.end(img);
     } catch (e) {
-      return send(res, 404, 'Video not found', 'text/plain');
+      return send(res, 404, 'Image not found', 'text/plain');
     }
   }
 
@@ -239,7 +216,7 @@ const server = http.createServer((req, res) => {
     const action = u.searchParams.get('action');
     if (!action) {
       if (isRoot) return serveIndex(req, res);
-      return send(res, 200, 'Maidanmoussecups backend is running ✅', 'text/plain; charset=utf-8');
+      return send(res, 200, 'Cocomococart backend is running ✅', 'text/plain; charset=utf-8');
     }
     if (!db.cfg) return send(res, 200, { empty: true });
     return send(res, 200, action === 'ver' ? { v: db.cfg.updatedAt || 0 } : { cfg: pub(db.cfg), v: db.cfg.updatedAt || 0 });
@@ -253,5 +230,5 @@ const server = http.createServer((req, res) => {
     if (out.slow) { delete out.slow; setTimeout(() => send(res, 200, out), 800); } else send(res, 200, out);
   });
 });
-boot().then(() => server.listen(PORT, () => console.log('Maidanmoussecups backend running on port ' + PORT + (REMOTE ? ' (Upstash storage)' : ' (local file storage)'))))
+boot().then(() => server.listen(PORT, () => console.log('Cocomococart backend running on port ' + PORT + (REMOTE ? ' (Upstash storage)' : ' (local file storage)'))))
   .catch(e => { console.error('Could not load saved data:', e.message); process.exit(1); });

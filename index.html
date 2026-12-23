@@ -571,6 +571,13 @@ html[data-theme="dark"] #dock .dk-in{background:linear-gradient(180deg,rgba(255,
 .dk-sep{align-self:stretch;width:1.5px;margin:5px 2px;border-radius:2px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.22),transparent)}
 html[data-theme="dark"] .dk-sep{background:linear-gradient(180deg,transparent,rgba(255,255,255,.3),transparent)}
 @media(max-width:380px){.dk{width:46px;height:46px;border-radius:13px}#dock .dk-in{gap:7px;padding:8px 9px}}
+.wslide{position:relative;padding:0!important;height:60px;overflow:hidden;cursor:default;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center}
+.wslide:hover{background:inherit}
+.wlabel{padding-left:46px;opacity:calc(1 - var(--p,0)*1.4);background:linear-gradient(90deg,rgba(255,255,255,.55) 35%,#fff 50%,rgba(255,255,255,.55) 65%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:wshine 2.4s linear infinite}
+@keyframes wshine{from{background-position:200% 0}to{background-position:-200% 0}}
+.wknob{position:absolute;left:5px;top:5px;width:62px;height:50px;border-radius:999px;display:grid;place-items:center;background:#fff;color:#99471D;cursor:grab;touch-action:none;box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 -3px 8px rgba(0,0,0,.08);transition:translate .4s cubic-bezier(.3,1.4,.5,1),scale .2s}
+.wknob svg{width:22px;height:22px}.wslide.held .wknob{transition:scale .2s;scale:1.08;cursor:grabbing}
+@media (prefers-reduced-motion:reduce){.wlabel{animation:none}}
 </style>
 <script>(function(){try{if(localStorage.getItem('mc-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 </head>
@@ -586,7 +593,7 @@ html[data-theme="dark"] .dk-sep{background:linear-gradient(180deg,transparent,rg
       <h1>What should we <span>call you?</span></h1>
       <p class="wtxt">Fresh handmade cakes and tiramisu from <b id="wShop">Cocomococart</b>.</p>
       <div class="uline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><input id="wName" type="text" placeholder="Type your name" maxlength="30" autocomplete="given-name" aria-label="Your name"></div>
-      <button class="wgo" id="splashGo">Let’s Get Started</button>
+      <div class="wgo wslide" id="splashGo" role="button" tabindex="0" aria-label="Slide to get started"><span class="wlabel">Let’s Get Started</span><i class="wknob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></i></div>
     </div>
   </div>
 </div>
@@ -614,8 +621,6 @@ html[data-theme="dark"] .dk-sep{background:linear-gradient(180deg,transparent,rg
 
 <main class="page" id="p-home">
   <section class="hero">
-    <span class="vtxt" id="vL">Fresh &amp; handmade every day</span>
-    <span class="vtxt" id="vR"></span>
     <p class="hello rv" id="hello"></p>
     <h1 id="heroTitle" class="rv"></h1>
     <p class="lead rv" id="tagline" style="--d:2"></p>
@@ -629,14 +634,12 @@ html[data-theme="dark"] .dk-sep{background:linear-gradient(180deg,transparent,rg
           <g transform="translate(36 36)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 26h24M4 26v-9h20v9M4 17c3 0 3-3 5-3s3 3 5 3 3-3 5-3 3 3 5 3M14 12V8"/></g></svg>
       </a>
     </div>
-    <p class="heroMeta rv" id="heroMeta" style="--d:4"></p>
   </section>
 
   <section class="svc">
     <div class="side" id="sideL"></div><div class="side" id="sideR"></div>
     <p class="eyebrow">Our Cake Service</p>
     <h2>Enjoy Every Moment with Freshly Baked Cakes, <span class="ipill" id="pill1"></span> Decadent Slices <span class="ipill" id="pill2"></span> &amp; Sweet Delights <span class="ipill" id="pill3"></span></h2>
-    <p class="sub" id="about"></p>
   </section>
   <div class="rail" id="featured"></div>
   <p class="vm"><a class="btn" href="#/batch">View More</a></p>
@@ -794,8 +797,7 @@ html[data-theme="dark"] .dk-sep{background:linear-gradient(180deg,transparent,rg
     </div>
     <div class="fimg" id="fimgR"></div>
   </div>
-  <div class="foot-top" style="margin-bottom:10px"><nav><a href="#/home">Home</a><a href="#/batch">Cakes</a><a href="#/faq">Q&amp;A</a><a href="#/book">Book</a><a href="#/custom">Custom Cake</a></nav></div>
-  <div class="fbot">Fresh daily · <a id="ownerLink" style="cursor:pointer;color:var(--ink)">Owner</a></div>
+    <div class="fbot">Fresh daily · <a id="ownerLink" style="cursor:pointer;color:var(--ink)">Owner</a></div>
 </footer>
 
 <div class="pubbar" id="pubbar"><span>Changes not live yet</span><button id="pubGo">Publish to everyone</button></div>
@@ -899,6 +901,19 @@ function enterShop(){
   routeFromHash(); window.scrollTo(0, 0);
 }
 $('splashGo').onclick = enterShop;
+/* Apple-style slide to continue */
+(function(){
+  const t = $('splashGo'), k = t.querySelector('.wknob'); let x0 = null, x = 0;
+  const max = () => t.clientWidth - k.offsetWidth - 10, clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const set = v => { x = v; k.style.translate = v + 'px 0'; t.style.setProperty('--p', max() ? v/max() : 0); };
+  t.addEventListener('pointerdown', e => { if (!e.target.closest('.wknob')) return; x0 = e.clientX - x; t.setPointerCapture(e.pointerId); t.classList.add('held'); });
+  t.addEventListener('pointermove', e => { if (x0 !== null) set(clamp(e.clientX - x0, 0, max())); });
+  const stop = ok => { if (x0 === null) return; x0 = null; t.classList.remove('held');
+    if (ok && x > max()*.85){ try{ navigator.vibrate && navigator.vibrate(8); }catch(_){} enterShop(); } set(0); };
+  t.addEventListener('pointerup', () => stop(true)); t.addEventListener('pointercancel', () => stop(false));
+  t.addEventListener('click', e => { if (e.detail !== 0){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); enterShop(); } });
+})();
 $('wName').addEventListener('keydown', e => { if (e.key === 'Enter') enterShop(); });
 $('wName').value = userName;
 $('navName').onclick = () => { $('wName').value = userName; $('welcome').classList.remove('hide'); setTimeout(() => $('wName').focus(), 300); };
@@ -1096,10 +1111,9 @@ function render(){
   document.title = cfg.shopName.replace(/&amp;/g,'&');
   ['brand','fbrand','wShop'].forEach(id => $(id).innerHTML = cfg.shopName);
   applyName();
-  $('heroMeta').innerHTML = `<span><i>★</i> ${esc(cfg.dateNote)} · ${esc(cfg.spot)}</span><span><i>★</i> ${esc(cfg.timing)}</span>`;
   setHTML($('heroTitle'), (() => { const ws = (cfg.heroTitle || 'Find & Get Your Best Cake').split(' ').filter(Boolean), c = ws.findIndex(w => /,$/.test(w));
     return ws.map((w,i) => `<span class="w${(c>=0 ? i<=c : i>=ws.length-2) ? ' ac' : ''}" style="--w:${i}">${esc(w)}</span>`).join(' '); })());
-  $('tagline').textContent = cfg.tagline; $('alertText').textContent = cfg.alertText; $('about').textContent = cfg.about || '';
+  $('tagline').textContent = cfg.tagline; $('alertText').textContent = cfg.alertText;
   $('announce').innerHTML = `${esc(cfg.dateNote)} · ${esc(cfg.spot)} · ${esc(cfg.timing)}`;
   $('fSpot').textContent = cfg.spot; $('fWa').href = waLink('Hi! I saw your cakes on the website.'); $('fTime').textContent = cfg.dateNote + ' · ' + cfg.timing;
   setHTML($('heroArt'), first ? art(first) : '');
@@ -1117,7 +1131,6 @@ function render(){
   const put = (id,n) => { const e = $(id); if (e) setHTML(e, im(n) ? art(im(n)) : ''); };
   put('pill1',0); put('pill2',1); put('pill3',0); put('sideL',0); put('sideR',1); put('col1',1); put('col2',0); put('col3',1); put('bandBg',0); put('fimgL',1); put('fimgR',0);
   setHTML($('gallery'), items.length ? [0,1,1,0].map(n => `<a class="gi" href="#/batch">${art(im(n))}</a>`).join('') : '');
-  { const wn = String(cfg.whatsapp||'').replace(/\D/g,''); $('vR').textContent = wn ? 'Booking: +' + wn.slice(0,2) + ' ' + wn.slice(2) : ''; }
   $('fAddr').textContent = cfg.spot + ' · ' + cfg.timing;
   animCards = false; flashId = null;
   const cur = $('bItem').value;
@@ -1303,7 +1316,6 @@ function readForm(){
   cfg.alertText = $('oAlert').value.trim();
   cfg.upiId = $('oUpi').value.trim();
   cfg.tokenAmount = Math.max(0, parseInt($('oTokenAmt').value, 10) || 0);
-  cfg.about = $('oAbout').value.trim();
   cfg.highlights = $('oHigh').value.split('\n').map(s => s.trim()).filter(Boolean);
   cfg.faq = $('oFaq').value.split('\n').map(s => s.trim()).filter(Boolean);
   const slots = $('oSlots').value.split('\n').map(s => s.trim()).filter(Boolean);
@@ -1372,7 +1384,7 @@ function renderOwner(){
     ${f('oShop','Shop name',cfg.shopName)}${f('oHero','Big headline',cfg.heroTitle||'')}${f('oTag','Tagline',cfg.tagline)}${f('oSpot','Today’s Maidan spot',cfg.spot)}
     ${f('oDate','Day label (e.g. Sat 29 Nov)',cfg.dateNote)}${f('oTime','Timing',cfg.timing)}${f('oWa','Your WhatsApp (91XXXXXXXXXX)',cfg.whatsapp)}
     ${f('oAlert','Alert-signup text',cfg.alertText)}
-    <label for="oAbout">Our story (landing page)</label><textarea id="oAbout" rows="4">${esc(cfg.about||'')}</textarea>
+    
     <label for="oHigh">Highlights (one per line: Title | short text)</label><textarea id="oHigh" rows="4">${esc((cfg.highlights||[]).join('\n'))}</textarea>
     <label for="oFaq">FAQ (one per line: Question | Answer)</label><textarea id="oFaq" rows="5">${esc((cfg.faq||[]).join('\n'))}</textarea>
     <label for="oSlots">Pick-up slots (one per line)</label><textarea id="oSlots" rows="5">${esc(cfg.slots.join('\n'))}</textarea></div>
@@ -1591,7 +1603,7 @@ function cakeHtml(){
   }catch(e){ return ''; }
 }
 function renderDock(){
-  inner.innerHTML = FAVS.map(appHtml).join('') + '<span class="dk-sep"></span>' + rec.slice(0,2).map(appHtml).join('') + cakeHtml();
+  inner.innerHTML = FAVS.map(appHtml).join('') + (cakeHtml() ? '<span class="dk-sep"></span>' + cakeHtml() : '');
   syncDock();
 }
 function syncDock(){

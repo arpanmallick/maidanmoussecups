@@ -580,6 +580,21 @@ html[data-theme="dark"] .dk-sep{background:linear-gradient(180deg,transparent,rg
 @media (prefers-reduced-motion:reduce){.wlabel{animation:none}}
 </style>
 <script>(function(){try{if(localStorage.getItem('mc-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<style>/* welcome slider: solid cocoa track */
+#splashGo.wslide,#splashGo.wslide:hover{height:66px;border-radius:999px;border:2px solid #E9B36A;background:linear-gradient(90deg,#3B1D10,#7A3514 55%,#B5622B);box-shadow:inset 0 3px 8px rgba(0,0,0,.45),0 12px 22px -12px rgba(59,29,16,.75)}
+#splashGo .wlabel{background-image:linear-gradient(90deg,#FFE3B8 35%,#fff 50%,#FFE3B8 65%);font-weight:700;font-size:1.05rem}
+#splashGo .wknob{box-sizing:border-box;width:52px;height:52px;min-height:0;padding:0;margin:auto 0;top:0;bottom:0;left:5px;border-radius:50%;background:linear-gradient(160deg,#FFE7BC,#F2B45C);color:#3B1D10}
+</style>
+<style>/* welcome slider: liquid glass */
+#splashGo.wslide,#splashGo.wslide:hover{isolation:isolate;border:1px solid rgba(255,255,255,.75);
+ background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 48%),linear-gradient(90deg,rgba(75,34,16,.82),rgba(153,71,29,.68) 55%,rgba(214,132,66,.6));
+ -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+ box-shadow:inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -2px 3px rgba(255,255,255,.35),inset 0 0 18px rgba(255,255,255,.18),0 14px 28px -12px rgba(75,34,16,.6)}
+#splashGo .wknob{background:radial-gradient(ellipse at 50% 12%,rgba(255,255,255,.95),rgba(255,255,255,0) 55%),linear-gradient(160deg,rgba(255,255,255,.72),rgba(255,255,255,.3) 55%,rgba(255,236,210,.6));
+ -webkit-backdrop-filter:blur(6px) saturate(200%);backdrop-filter:blur(6px) saturate(200%);border:1px solid rgba(255,255,255,.9);color:#3B1D10;
+ box-shadow:inset 0 -3px 6px rgba(255,255,255,.7),inset 0 0 10px rgba(255,255,255,.45),0 6px 14px rgba(40,15,5,.4)}
+#splashGo .wlabel{text-shadow:none}
+</style>
 </head>
 <body>
 
@@ -813,7 +828,7 @@ html[data-theme="dark"] .dk-sep{background:linear-gradient(180deg,transparent,rg
   "shopName": "Cocomococart",
   "tagline": "Fresh, handmade, sold straight from our basket on the Maidan.",
   "whatsapp": "919999999999",
-  "pinHash": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+  "pinHash": "",
   "tokenAmount": 100,
   "upiId": "",
   "upiQr": "",
@@ -1367,7 +1382,7 @@ const closeOwner = () => $('drawer').classList.remove('open');
 function renderLogin(){
   $('sheet').innerHTML = `<div class="row"><h2>Owner login</h2><button class="ghost sm" id="xClose">Close</button></div>
     <label for="pin">Enter PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off">
-    <p><button id="pinGo">Unlock</button></p><p class="mute">Default PIN is 1234 — change it after your first login.</p>`;
+    <p><button id="pinGo">Unlock</button></p>`;
   $('xClose').onclick = closeOwner;
   $('pinGo').onclick = async () => {
     if (CLOUD){ const a = await sha($('pin').value), r = await cloudCall('login', {auth: a});
@@ -1444,7 +1459,7 @@ function renderOwner(){
     cloudCall('orders', {}).then(r => { if (!$('oRes')) return;
       if (!r || !r.ok){ $('oRes').innerHTML = '<p class="mute">Could not load orders.</p>'; return; }
       cloudOrders = r.orders;
-      $('oRes').innerHTML = r.orders.length ? r.orders.map(h=>`<p class="mute"><b>${esc(h.code)}</b> ${esc(h.name)} · ${esc(h.phone)}<br>${esc(h.qty)}× ${esc(h.itemName)} · ${esc(h.slot)} · ${esc(h.at)}${h.amount?'<br>Token paid: ₹'+esc(h.amount):''}${h.shot?`<br><a href="${esc(h.shot)}" target="_blank" rel="noopener"><img src="${esc(h.shot)}" alt="Payment screenshot" style="max-width:100px;border-radius:var(--r);border:1px solid var(--line-2);margin-top:4px"></a>`:''}</p>`).join('') : '<p class="mute">No orders yet.</p>';
+      $('oRes').innerHTML = r.orders.length ? r.orders.map(h=>`<p class="mute"><b>${esc(h.code)}</b> ${esc(h.name)} · ${esc(h.phone)}<br>${h.shot?'<a href="#" onclick="const w=window.open();w.document.body.appendChild(w.document.createElement(\'img\')).src=this.dataset.s;return false" data-s="'+esc(h.shot)+'">View payment screenshot</a><br>':''}${esc(h.qty)}× ${esc(h.itemName)} · ${esc(h.slot)} · ${esc(h.at)}${h.amount?'<br>Token paid: ₹'+esc(h.amount):''}${h.shot?`<br><a href="${esc(h.shot)}" target="_blank" rel="noopener"><img src="${esc(h.shot)}" alt="Payment screenshot" style="max-width:100px;border-radius:var(--r);border:1px solid var(--line-2);margin-top:4px"></a>`:''}</p>`).join('') : '<p class="mute">No orders yet.</p>';
       $('oAl').innerHTML = r.alerts.length ? r.alerts.map(a=>`<p class="mute">${esc(a.name)} · ${esc(a.phone)}</p>`).join('') : '<p class="mute">None yet.</p>';
       cloudPreorders = r.preorders || []; renderPreorderList(cloudPreorders); });
   }

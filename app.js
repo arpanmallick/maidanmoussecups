@@ -9,12 +9,32 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const PORT       = process.env.PORT || 3000;
-const OWNER_PIN  = process.env.OWNER_PIN || '1234';                 // first-time PIN only; after the owner changes it in the page, the new one is stored in the data file
+const OWNER_PIN  = process.env.OWNER_PIN || '';                 // first-time PIN only; after the owner changes it in the page, the new one is stored in the data file
 const DATA_FILE  = process.env.DATA_FILE || path.join(__dirname, 'data', 'data.json');
 const INDEX_FILE = path.join(__dirname, 'index.html');              // served at "/"
 
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+if (OWNER_PIN.length < 6 || OWNER_PIN === '123456') { console.error('Set OWNER_PIN (at least 6 characters, not 123456).'); process.exit(1); }
 const OWNER_HASH = sha(OWNER_PIN);
+const newCode = prefix => prefix + '-' + crypto.randomBytes(4).toString('hex').toUpperCase();
+const shotOk = v => typeof v === 'string' && v.length <= 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : '';
+const trimShots = list => list.slice(0, -20).forEach(x => { x.shot = ''; });   // keep storage small
+
+/* first run: the server loads the menu from index.html itself, so visitors can never set it */
+function seedFromIndex() {
+  if (db.cfg) return;
+  const m = fs.readFileSync(INDEX_FILE, 'utf8').match(/<script type="application\/json" id="site-config">([\s\S]*?)<\/script>/);
+  const c = JSON.parse(m[1]); delete c.pinHash; c.items.forEach(i => i.cap = i.stock); c.updatedAt = Date.now();
+  db.cfg = c; save();
+}
+
+/* limit public forms: 10 submissions per visitor and 200 in total every 10 minutes */
+const hits = new Map();
+function limited(key, max) {
+  const now = Date.now(), list = (hits.get(key) || []).filter(t => now - t < 600000);
+  if (list.length >= max) return true;
+  list.push(now); hits.set(key, list); return false;
+}
 fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
 
 let db = { cfg: null, orders: [], alerts: [], preorders: [], ownerHash: null };
@@ -75,32 +95,34 @@ const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 const fails = new Map();
 function authOk(a, ip) {
   const now = Date.now(), list = (fails.get(ip) || []).filter(t => now - t < 600000);
-  if (list.length >= 10) { fails.set(ip, list); return null; }
+  if (list.length >= 10 || (fails.get('*') || []).filter(t => now - t < 600000).length >= 100) { fails.set(ip, list); return null; }
   if (typeof a === 'string' && /^[0-9a-f]{64}$/.test(a) && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(db.ownerHash || OWNER_HASH))) return true;
-  list.push(now); fails.set(ip, list); return false;
+  list.push(now); fails.set(ip, list);
+  fails.set('*', [...(fails.get('*') || []).filter(t => now - t < 600000), now]); return false;
 }
 
 /* ---- all actions (synchronous → atomic) ---- */
 function act(name, b, ip) {
   const cfg = db.cfg;
-  if (name === 'seed') {
-    if (cfg) return { ok: true, cfg: pub(cfg) };
-    const c = b.cfg; if (!c || !Array.isArray(c.items)) return { ok: false, error: 'Bad data' };
-    delete c.pinHash; c.items.forEach(i => i.cap = i.stock); c.updatedAt = Date.now();
-    db.cfg = c; save(); return { ok: true, cfg: pub(c) };
-  }
   if (!cfg) return { ok: false, error: 'Shop is still being set up. Try again in a moment.' };
+
+  if (['order', 'alert', 'preorder'].includes(name) && (limited(ip, 10) || limited('*', 200)))
+    return { ok: false, error: 'Too many requests. Please try again in a few minutes.' };
 
   if (name === 'order') {
     const o = b.order || {}, it = cfg.items.find(i => i.id === o.itemId), qty = parseInt(o.qty, 10);
-    if (!it || !(qty > 0)) return { ok: false, error: 'Invalid order.', cfg: pub(cfg) };
+    if (!it || !(qty > 0) || qty > 50) return { ok: false, error: 'Invalid order.', cfg: pub(cfg) };
     if (it.avail === 'out' || it.avail === 'hidden' || it.stock <= 0) return { ok: false, error: 'Sorry, sold out.', cfg: pub(cfg) };
     if (qty > it.stock) return { ok: false, error: 'Only ' + it.stock + ' left.', cfg: pub(cfg) };
     if (it.max && qty > it.max) return { ok: false, error: 'Maximum ' + it.max + ' per order.', cfg: pub(cfg) };
+    const shot = shotOk(o.shot);
+    if (!shot) return { ok: false, error: 'Please upload your payment screenshot.' };
+    if (!str(o.name, 80).trim() || str(o.phone, 20).replace(/\D/g, '').length < 10) return { ok: false, error: 'Please enter your name and phone number.' };
+    const code = newCode('MC');
     it.stock -= qty; cfg.updatedAt = Date.now();
-    db.orders.push({ t: Date.now(), code: str(o.code, 12), name: str(o.name, 80), phone: str(o.phone, 20), itemName: it.name, qty, total: qty * it.price, slot: str(o.slot, 40), note: str(o.note, 300) });
+    db.orders.push({ t: Date.now(), code, shot, amount: cfg.tokenAmount || 0, status: 'pending', name: str(o.name, 80), phone: str(o.phone, 20), itemName: it.name, qty, total: qty * it.price, slot: str(o.slot, 40), note: str(o.note, 300) });
     if (db.orders.length > 2000) db.orders.shift();
-    save(); return { ok: true, cfg: pub(cfg) };
+    trimShots(db.orders); save(); return { ok: true, code, cfg: pub(cfg) };
   }
   if (name === 'alert') {
     db.alerts.push({ t: Date.now(), name: str(b.name, 80), phone: str(b.phone, 20) });
@@ -108,8 +130,8 @@ function act(name, b, ip) {
     save(); return { ok: true };
   }
   if (name === 'preorder') {                                          // custom cake booking + token-payment screenshot
-    const p = b.preorder || {}, code = str(p.code, 20).trim();
-    if (!code) return { ok: false, error: 'Missing booking code.' };
+    const p = b.preorder || {}, code = newCode('CB');
+    if (!shotOk(p.shot)) return { ok: false, error: 'Please upload your payment screenshot.' };
     const name2 = str(p.name, 80).trim(), phone = str(p.phone, 20).trim();
     if (!name2 || phone.length < 8) return { ok: false, error: 'Please enter your name and phone number.' };
     db.preorders.push({
@@ -117,11 +139,11 @@ function act(name, b, ip) {
       cake: str(p.cake, 200), size: str(p.size, 60), message: str(p.message, 120),
       needBy: str(p.needBy, 40), note: str(p.note, 300),
       amount: Math.max(0, +p.amount || 0),
-      shot: typeof p.shot === 'string' ? p.shot.slice(0, 400000) : '',   // payment screenshot, already resized client-side
+      shot: shotOk(p.shot),   // payment screenshot, already resized client-side
       status: 'pending'
     });
     if (db.preorders.length > 300) db.preorders.shift();                // keep storage bounded; owner can delete older ones
-    save(); return { ok: true, code };
+    trimShots(db.preorders); save(); return { ok: true, code };
   }
 
   /* ---- owner only ---- */
@@ -173,7 +195,7 @@ function act(name, b, ip) {
 }
 
 /* ---- Server & Auto-Injection ---- */
-const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+const H = { 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const send = (res, code, body, type) => { res.writeHead(code, Object.assign({ 'Content-Type': type || 'application/json; charset=utf-8' }, H)); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
 
 function serveIndex(req, res) {
@@ -184,7 +206,7 @@ function serveIndex(req, res) {
     const origin = proto + '://' + host;
     // Inject the backend URL into the HTML automatically (the page can also find /api by itself)
     html = html.replace(/"cloudUrl"\s*:\s*"[^"]*"/, `"cloudUrl": ${JSON.stringify(origin + '/api')}`);
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
     res.end(html);
   } catch (e) {
     send(res, 200, 'Cocomococart backend is running ✅ (put index.html next to app.js)', 'text/plain; charset=utf-8');
@@ -192,7 +214,8 @@ function serveIndex(req, res) {
 }
 
 const server = http.createServer((req, res) => {
-  const u = new URL(req.url, 'http://x'), ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+  let u; try { u = new URL(req.url, 'http://x'); } catch (e) { return send(res, 400, 'Bad request', 'text/plain'); }
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
   if (req.method === 'OPTIONS') return send(res, 204, '', 'text/plain');
   if (u.pathname === '/healthz')    return send(res, 200, 'ok', 'text/plain');
   if (u.pathname === '/favicon.ico'){ res.writeHead(204); return res.end(); }
@@ -230,5 +253,5 @@ const server = http.createServer((req, res) => {
     if (out.slow) { delete out.slow; setTimeout(() => send(res, 200, out), 800); } else send(res, 200, out);
   });
 });
-boot().then(() => server.listen(PORT, () => console.log('Cocomococart backend running on port ' + PORT + (REMOTE ? ' (Upstash storage)' : ' (local file storage)'))))
+boot().then(() => { seedFromIndex(); }).then(() => server.listen(PORT, () => console.log('Cocomococart backend running on port ' + PORT + (REMOTE ? ' (Upstash storage)' : ' (local file storage)'))))
   .catch(e => { console.error('Could not load saved data:', e.message); process.exit(1); });
